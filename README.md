@@ -67,7 +67,9 @@ docker run --rm -p 8080:8080 horizons-structured-api
 
 ## Contributing
 
-Work is organized as one issue per branch and pull request. Branches use the
-format `issue/<number>-<short-slug>`. Run `./gradlew check` before opening a
-pull request and keep unrelated changes out of the branch.
+Work is organized as one issue per branch and pull request. Branches use
+`feat/<number>-<short-slug>` for new behavior,
+`bugfix/<number>-<short-slug>` for defect corrections, or
+`chore/<number>-<short-slug>` for maintenance. Run `./gradlew check` before
+opening a pull request and keep unrelated changes out of the branch.
 
