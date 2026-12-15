@@ -1,0 +1,75 @@
+# Horizons Structured API
+
+Horizons Structured API is an independent, schema-first REST facade for the
+[NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) service. It will turn
+Horizons ephemeris output into stable, typed JSON while preserving units,
+reference frames, time scales, correction modes, and provenance.
+
+The project is under active development. This first milestone provides the
+Kotlin and Spring Boot application foundation; ephemeris endpoints will be
+added in subsequent issues. See [plan.md](plan.md) for the roadmap.
+
+> [!IMPORTANT]
+> This is an independent open-source project. It is not affiliated with or
+> endorsed by NASA or JPL. JPL Horizons remains the source of truth.
+
+## Requirements
+
+- Java 21
+- Docker, optionally
+
+The repository includes the Gradle wrapper, so a system Gradle installation is
+not required.
+
+## Build and test
+
+```bash
+./gradlew check
+```
+
+The `check` lifecycle runs the tests, ktlint, and Detekt.
+
+## Run locally
+
+```bash
+./gradlew bootRun
+```
+
+The health endpoint is available after startup:
+
+```bash
+curl http://localhost:8080/actuator/health
+```
+
+Expected response:
+
+```json
+{"groups":["liveness","readiness"],"status":"UP"}
+```
+
+Only the `health` and `info` Actuator endpoints are exposed over HTTP.
+
+## Run with Docker
+
+```bash
+docker build -t horizons-structured-api .
+docker run --rm -p 8080:8080 horizons-structured-api
+```
+
+## Technology
+
+- Kotlin and Java 21
+- Spring Boot and Spring MVC
+- Gradle Kotlin DSL
+- JUnit 5
+- ktlint and Detekt
+- GitHub Actions
+
+## Contributing
+
+Work is organized as one issue per branch and pull request. Branches use
+`feat/<number>-<short-slug>` for new behavior,
+`bugfix/<number>-<short-slug>` for defect corrections, or
+`chore/<number>-<short-slug>` for maintenance. Run `./gradlew check` before
+opening a pull request and keep unrelated changes out of the branch.
+

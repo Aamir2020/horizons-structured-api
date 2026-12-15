@@ -166,11 +166,11 @@ Each roadmap item is tracked by a short GitHub issue and should normally be deli
 ## Contribution workflow
 
 1. Select the next open roadmap issue.
-2. Create a branch named `issue/<number>-<short-slug>`.
+2. Create a typed branch using `feat/<number>-<short-slug>`, `bugfix/<number>-<short-slug>`, or `chore/<number>-<short-slug>` according to the work's primary purpose.
 3. Implement only that issue's scope.
 4. Run all relevant checks.
 5. Commit and push the branch.
-6. Open a pull request that links and closes the issue.
+6. Open a pull request that links and closes the issue, and assign it to `Aamir2020`.
 7. Wait for maintainer review, comments, and merge.
 
 Pull requests must not include unrelated changes. Follow-up work discovered during implementation should become a separate issue unless it is required to satisfy the current issue's acceptance criteria.
