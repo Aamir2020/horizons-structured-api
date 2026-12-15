@@ -8,4 +8,3 @@ class HorizonsApplicationTests {
     @Test
     fun contextLoads() = Unit
 }
-

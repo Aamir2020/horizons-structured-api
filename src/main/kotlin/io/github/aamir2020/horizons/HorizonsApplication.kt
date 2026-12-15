@@ -9,4 +9,3 @@ class HorizonsApplication
 fun main(args: Array<String>) {
     runApplication<HorizonsApplication>(*args)
 }
-

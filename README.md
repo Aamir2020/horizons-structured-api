@@ -44,7 +44,7 @@ curl http://localhost:8080/actuator/health
 Expected response:
 
 ```json
-{"status":"UP"}
+{"groups":["liveness","readiness"],"status":"UP"}
 ```
 
 Only the `health` and `info` Actuator endpoints are exposed over HTTP.
