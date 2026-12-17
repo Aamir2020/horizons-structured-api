@@ -49,6 +49,18 @@ Expected response:
 
 Only the `health` and `info` Actuator endpoints are exposed over HTTP.
 
+## API documentation
+
+After starting the application, the generated OpenAPI description and Swagger
+UI are available at:
+
+- `http://localhost:8080/v3/api-docs`
+- `http://localhost:8080/swagger-ui.html`
+
+The first documented operation is `POST /api/v1/ephemerides/vectors`. It
+validates the vector request contract but returns `501 Not Implemented` until
+the JPL Horizons client is introduced in the next milestone.
+
 ## Run with Docker
 
 ```bash
