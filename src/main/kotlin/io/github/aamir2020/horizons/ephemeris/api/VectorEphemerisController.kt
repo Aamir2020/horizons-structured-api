@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import io.swagger.v3.oas.annotations.parameters.RequestBody as OpenApiRequestBody
 
 @RestController
 @RequestMapping("/api/v1/ephemerides/vectors")
@@ -26,7 +27,7 @@ class VectorEphemerisController {
         summary = "Generate a vector ephemeris",
         description = "Accepts either a uniform UTC range or an explicit list of UTC instants.",
         requestBody =
-            io.swagger.v3.oas.annotations.parameters.RequestBody(
+            OpenApiRequestBody(
                 required = true,
                 content =
                     [
