@@ -59,7 +59,19 @@ UI are available at:
 
 The first documented operation is `POST /api/v1/ephemerides/vectors`. It
 validates the vector request contract but returns `501 Not Implemented` until
-the JPL Horizons client is introduced in the next milestone.
+the client and parser are connected to the public endpoint in roadmap issue 5.
+
+## Horizons client configuration
+
+The upstream client uses the official JPL Horizons endpoint by default. Its
+runtime settings can be overridden with environment variables:
+
+| Variable | Default |
+| --- | --- |
+| `HORIZONS_BASE_URL` | `https://ssd.jpl.nasa.gov/api/horizons.api` |
+| `HORIZONS_USER_AGENT` | `horizons-structured-api/0.1` |
+| `HORIZONS_CONNECT_TIMEOUT` | `5s` |
+| `HORIZONS_READ_TIMEOUT` | `30s` |
 
 ## Run with Docker
 

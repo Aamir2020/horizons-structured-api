@@ -75,7 +75,7 @@ class VectorEphemerisController {
     ): VectorEphemerisResponse =
         throw ResponseStatusException(
             HttpStatus.NOT_IMPLEMENTED,
-            "Horizons vector integration will be implemented in issue #3",
+            "Public Horizons vector integration will be implemented in issue #5",
         )
 }
 
