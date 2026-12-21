@@ -40,26 +40,25 @@ The vector response will always include all three position and velocity axes. Tw
 
 ## Technical baseline
 
-- Kotlin 2.2 or newer
 - Java 21 LTS
 - Spring Boot 4.2
 - Gradle Kotlin DSL
 - Spring MVC and Spring RestClient
-- Jackson Kotlin module
+- Jackson
 - Bean Validation
 - springdoc-openapi
 - Spring Cache with Caffeine
 - Spring Boot Actuator and Micrometer
-- JUnit 5, MockK, and MockWebServer or WireMock
-- ktlint and Detekt
+- JUnit 5, Mockito, and MockWebServer or WireMock
+- Checkstyle and javac linting
 
 A single Gradle module will be used initially. The code will keep the public API, application logic, domain model, and Horizons integration separated without introducing a multi-module build prematurely.
 
 ## Proposed architecture
 
 ```text
-src/main/kotlin/io/github/aamir2020/horizons/
-├── HorizonsApplication.kt
+src/main/java/io/github/aamir2020/horizons/
+├── HorizonsApplication.java
 ├── ephemeris/
 │   ├── api/
 │   ├── application/
@@ -69,10 +68,10 @@ src/main/kotlin/io/github/aamir2020/horizons/
 │   ├── application/
 │   └── domain/
 ├── horizons/
-│   ├── HorizonsClient.kt
-│   ├── HorizonsQueryMapper.kt
-│   ├── HorizonsVectorParser.kt
-│   └── HorizonsErrorDetector.kt
+│   ├── HorizonsClient.java
+│   ├── HorizonsQueryMapper.java
+│   ├── HorizonsVectorParser.java
+│   └── HorizonsErrorDetector.java
 ├── error/
 └── config/
 ```
@@ -151,7 +150,7 @@ Version 1 will therefore:
 
 ## Roadmap
 
-1. Bootstrap the Kotlin/Spring project and CI.
+1. Bootstrap the Java/Spring project and CI.
 2. Define the vector ephemeris domain model and OpenAPI contract.
 3. Implement the Horizons client and capture upstream fixtures.
 4. Implement and regression-test the vector response parser.
