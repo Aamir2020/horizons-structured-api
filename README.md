@@ -5,9 +5,9 @@ Horizons Structured API is an independent, schema-first REST facade for the
 Horizons ephemeris output into stable, typed JSON while preserving units,
 reference frames, time scales, correction modes, and provenance.
 
-The project is under active development. This first milestone provides the
-Kotlin and Spring Boot application foundation; ephemeris endpoints will be
-added in subsequent issues. See [plan.md](plan.md) for the roadmap.
+The project is under active development. The current foundation uses Java 21
+and Spring Boot; ephemeris endpoints will be added in subsequent issues. See
+[plan.md](plan.md) for the roadmap.
 
 > [!IMPORTANT]
 > This is an independent open-source project. It is not affiliated with or
@@ -27,7 +27,8 @@ not required.
 ./gradlew check
 ```
 
-The `check` lifecycle runs the tests, ktlint, and Detekt.
+The `check` lifecycle runs the tests and Checkstyle. Java compilation also
+enables javac lint checks.
 
 ## Run locally
 
@@ -82,11 +83,11 @@ docker run --rm -p 8080:8080 horizons-structured-api
 
 ## Technology
 
-- Kotlin and Java 21
+- Java 21
 - Spring Boot and Spring MVC
 - Gradle Kotlin DSL
 - JUnit 5
-- ktlint and Detekt
+- Checkstyle and javac linting
 - GitHub Actions
 
 ## Contributing
