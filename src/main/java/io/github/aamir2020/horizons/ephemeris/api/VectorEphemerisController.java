@@ -9,13 +9,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import io.github.aamir2020.horizons.ephemeris.application.VectorEphemerisService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/ephemerides/vectors")
@@ -66,6 +65,12 @@ public class VectorEphemerisController {
             }
             """;
 
+    private final VectorEphemerisService service;
+
+    public VectorEphemerisController(VectorEphemerisService service) {
+        this.service = service;
+    }
+
     @PostMapping(
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
@@ -86,19 +91,30 @@ public class VectorEphemerisController {
                 content = @Content(
                         schema = @Schema(implementation = VectorEphemerisResponse.class),
                         examples = @ExampleObject(name = "Mars vector", value = RESPONSE_EXAMPLE))),
-        @ApiResponse(
-                responseCode = "400",
-                description = "The request failed validation.",
-                content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-        @ApiResponse(
-                responseCode = "501",
-                description = "Horizons integration is not implemented yet.",
-                content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+        @ApiResponse(responseCode = "400", description = "Malformed or invalid request.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "404", description = "No matching object.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "409", description = "Multiple objects matched.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "422", description = "Horizons rejected the query.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "502", description = "Unexpected Horizons response.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "503", description = "Horizons unavailable.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "504", description = "Horizons timed out.",
+                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                        schema = @Schema(implementation = ProblemDetail.class)))
     })
     public VectorEphemerisResponse createVectorEphemeris(
             @Valid @org.springframework.web.bind.annotation.RequestBody VectorEphemerisRequest request) {
-        throw new ResponseStatusException(
-                HttpStatus.NOT_IMPLEMENTED,
-                "Public Horizons vector integration will be implemented in issue #5");
+        return service.fetch(request);
     }
 }
