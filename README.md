@@ -1,12 +1,11 @@
 # Horizons Structured API
 
 Horizons Structured API is an independent, schema-first REST facade for the
-[NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) service. It will turn
+[NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) service. It turns
 Horizons ephemeris output into stable, typed JSON while preserving units,
 reference frames, time scales, correction modes, and provenance.
 
-The project is under active development. The current foundation uses Java 21
-and Spring Boot; ephemeris endpoints will be added in subsequent issues. See
+The project uses Java 21 and Spring Boot. See
 [plan.md](plan.md) for the roadmap.
 
 > [!IMPORTANT]
@@ -58,9 +57,22 @@ UI are available at:
 - `http://localhost:8080/v3/api-docs`
 - `http://localhost:8080/swagger-ui.html`
 
-The first documented operation is `POST /api/v1/ephemerides/vectors`. It
-validates the vector request contract but returns `501 Not Implemented` until
-the client and parser are connected to the public endpoint in roadmap issue 5.
+Request a Mars state vector relative to the solar system barycenter with:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/ephemerides/vectors \
+  -H 'Content-Type: application/json' \
+  -d '{"target":{"id":"499"},"center":{"id":"500@0"},"epochs":["2027-01-01T00:00:00Z"]}'
+```
+
+For a uniform range, replace `epochs` with
+`"epochRange":{"start":"2027-01-01T00:00:00Z","stop":"2027-01-02T00:00:00Z","step":"PT1H"}`.
+The stop must follow the start. Steps must be positive whole minutes.
+Both forms support up to 10,000 epochs, including the start of a range.
+
+Errors use `application/problem+json`. Invalid requests return 400, unknown
+objects 404, ambiguous selections 409, and queries rejected by Horizons 422.
+Unexpected responses return 502, service outages 503, and timeouts 504.
 
 ## Horizons client configuration
 
