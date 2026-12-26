@@ -11,8 +11,13 @@ import io.github.aamir2020.horizons.horizons.HorizonsFormatException;
 import io.github.aamir2020.horizons.horizons.HorizonsUpstreamErrorException;
 import io.github.aamir2020.horizons.horizons.HorizonsVectorParser;
 import io.github.aamir2020.horizons.horizons.HorizonsVectorRequest;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,9 +27,19 @@ public class VectorEphemerisService {
     private final HorizonsClient client;
     private final HorizonsVectorParser parser;
 
-    public VectorEphemerisService(HorizonsClient client, HorizonsVectorParser parser) {
+    private final VectorRequestCoordinator coordinator;
+    private final Timer latency;
+    private final Counter parserFailures;
+    private final Counter retries;
+
+    public VectorEphemerisService(HorizonsClient client, HorizonsVectorParser parser,
+            VectorRequestCoordinator coordinator, MeterRegistry registry) {
         this.client = client;
         this.parser = parser;
+        this.coordinator = coordinator;
+        latency = registry.timer("horizons.upstream.latency");
+        parserFailures = registry.counter("horizons.parser.failures");
+        retries = registry.counter("horizons.upstream.retries");
     }
 
     public VectorEphemerisResponse fetch(VectorEphemerisRequest request) {
@@ -37,17 +52,52 @@ public class VectorEphemerisService {
                 request.getReferenceFrame(), request.getReferencePlane(),
                 request.getUnits(), request.getCorrection());
 
-        return switch (client.fetchVectors(query)) {
+        return coordinator.fetch(query, () -> load(query));
+    }
+
+    private VectorEphemerisResponse load(HorizonsVectorRequest query) {
+        HorizonsClientResult result = latency.record(() -> client.fetchVectors(query));
+        for (int attempt = 0; attempt < 2 && transientFailure(result); attempt++) {
+            long delay = 250L << attempt;
+            try {
+                Thread.sleep(delay + ThreadLocalRandom.current().nextLong(delay));
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Retry interrupted.", ex);
+            }
+            retries.increment();
+            result = latency.record(() -> client.fetchVectors(query));
+        }
+        return switch (result) {
             case HorizonsClientResult.Success success -> parse(success.body());
             case HorizonsClientResult.HttpFailure failure -> throw httpFailure(failure.statusCode());
             case HorizonsClientResult.TransportFailure failure -> throw transportFailure(failure.cause());
         };
     }
 
+    private boolean transientFailure(HorizonsClientResult result) {
+        if (result instanceof HorizonsClientResult.HttpFailure failure) {
+            return switch (failure.statusCode()) {
+                case 408, 429, 500, 502, 503, 504 -> true;
+                default -> false;
+            };
+        }
+        if (result instanceof HorizonsClientResult.TransportFailure failure) {
+            for (Throwable cause = failure.cause(); cause != null; cause = cause.getCause()) {
+                if (cause instanceof ConnectException || cause instanceof SocketTimeoutException
+                        || cause instanceof HttpTimeoutException) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private VectorEphemerisResponse parse(String body) {
         try {
             return parser.parse(body);
         } catch (HorizonsFormatException ex) {
+            parserFailures.increment();
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unexpected Horizons response.", ex);
         } catch (HorizonsUpstreamErrorException ex) {
             throw switch (HorizonsErrorDetector.classify(ex.getMessage())) {
