@@ -47,7 +47,8 @@ Expected response:
 {"groups":["liveness","readiness"],"status":"UP"}
 ```
 
-Only the `health` and `info` Actuator endpoints are exposed over HTTP.
+Actuator exposes `health`, `info`, and `metrics` over HTTP. Restrict access to
+`/actuator/metrics` to monitoring clients in production.
 
 ## API documentation
 
@@ -73,6 +74,23 @@ Both forms support up to 10,000 epochs, including the start of a range.
 Errors use `application/problem+json`. Invalid requests return 400, unknown
 objects 404, ambiguous selections 409, and queries rejected by Horizons 422.
 Unexpected responses return 502, service outages 503, and timeouts 504.
+
+## Upstream limits and monitoring
+
+Run **one application replica**. The queue and cache are local to the JVM.
+Multiple replicas would each make independent calls to Horizons.
+
+Equivalent mapped queries share one in-flight request. Caffeine stores parsed
+successes for 10 minutes with a total budget of 50,000 state vectors.
+One distinct query runs at a time. Up to 16 others can wait for 10 seconds
+before receiving HTTP 429. Duplicate callers wait up to 120 seconds for the
+shared result. Transient HTTP, connection and timeout failures get up to two
+retries with jittered exponential backoff, starting at 250 ms.
+
+Inspect `/actuator/metrics/{name}` for `horizons.queue.depth`,
+`horizons.queue.rejected`, `horizons.cache.hits`, `horizons.cache.misses`,
+`horizons.cache.coalesced`, `horizons.upstream.latency` (per attempt),
+`horizons.upstream.retries`, and `horizons.parser.failures`.
 
 ## Horizons client configuration
 
