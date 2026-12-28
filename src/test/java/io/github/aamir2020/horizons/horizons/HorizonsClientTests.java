@@ -95,6 +95,20 @@ class HorizonsClientTests {
         return new HorizonsClient(restClient, new HorizonsQueryMapper());
     }
 
+    @Test
+    void encodesLookupAsOneSearchParameter() throws Exception {
+        server.createContext("/api/horizons_lookup.api", exchange -> {
+            capturedRequests.add(new CapturedRequest(exchange.getRequestURI().getRawQuery(),
+                    exchange.getRequestHeaders().getFirst("User-Agent")));
+            send(exchange, 200, "{}");
+        });
+        String query = "2004 MN4+&group=ast";
+        var result = createClient(Duration.ofSeconds(1)).lookup(query);
+        assertInstanceOf(HorizonsClientResult.Success.class, result);
+        assertEquals(Map.of("sstr", List.of(query), "format", List.of("json")),
+                toParameters(capturedRequests.take().rawQuery()));
+    }
+
     private HorizonsVectorRequest request(String target) {
         return new HorizonsVectorRequest(
                 target,

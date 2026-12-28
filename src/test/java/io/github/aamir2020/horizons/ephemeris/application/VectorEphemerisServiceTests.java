@@ -17,6 +17,7 @@ import io.github.aamir2020.horizons.ephemeris.api.VectorEphemerisRequest;
 import io.github.aamir2020.horizons.horizons.HorizonsClient;
 import io.github.aamir2020.horizons.horizons.HorizonsClientResult;
 import io.github.aamir2020.horizons.horizons.HorizonsErrorDetector;
+import io.github.aamir2020.horizons.horizons.HorizonsGateway;
 import io.github.aamir2020.horizons.horizons.HorizonsQueryMapper;
 import io.github.aamir2020.horizons.horizons.HorizonsVectorParser;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -38,7 +39,7 @@ class VectorEphemerisServiceTests {
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final VectorEphemerisService service = new VectorEphemerisService(client,
             new HorizonsVectorParser(new ObjectMapper(), new HorizonsErrorDetector()),
-            new VectorRequestCoordinator(new HorizonsQueryMapper(), registry), registry);
+            new VectorRequestCoordinator(new HorizonsQueryMapper(), registry), new HorizonsGateway(registry), registry);
 
     @Test
     void serializesDistinctQueriesAndSharesIdenticalWork() throws Exception {

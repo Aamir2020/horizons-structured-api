@@ -75,6 +75,25 @@ Errors use `application/problem+json`. Invalid requests return 400, unknown
 objects 404, ambiguous selections 409, and queries rejected by Horizons 422.
 Unexpected responses return 502, service outages 503, and timeouts 504.
 
+## Object search
+
+Search by name, designation or identifier before requesting vectors:
+
+```bash
+curl -G http://localhost:8080/api/v1/objects/search --data-urlencode 'query=Juno'
+```
+
+Use a nonblank query of up to 128 characters. The response contains `count`
+and `matches` in JPL order. Each match includes a string SPK `id`, `name`,
+`classification`, nullable primary `designation`, and `aliases`. Use the chosen
+match's `id` as `target.id` in a vector request. Zero matches return HTTP 200
+with `{"count":0,"matches":[]}`. Multiple matches are returned together.
+
+Search uses [JPL Horizons Lookup](https://ssd-api.jpl.nasa.gov/doc/horizons_lookup.html)
+at `/api/horizons_lookup.api` on the configured Horizons host. Searches share
+the vector request queue and retry limits. The search cache holds up to
+1,000 successful queries for 10 minutes.
+
 ## Upstream limits and monitoring
 
 Run **one application replica**. The queue and cache are local to the JVM.

@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
@@ -22,8 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public final class VectorRequestCoordinator {
-    private static final int MAX_WAITING = 16;
-    private final Semaphore upstream = new Semaphore(1, true);
     private final Map<Map<String, String>, CompletableFuture<VectorEphemerisResponse>> pending = new HashMap<>();
     private final Cache<Map<String, String>, VectorEphemerisResponse> cache = Caffeine.newBuilder()
             .expireAfterWrite(Duration.ofMinutes(10))
@@ -34,15 +31,12 @@ public final class VectorRequestCoordinator {
     private final Counter hits;
     private final Counter misses;
     private final Counter coalesced;
-    private final Counter rejected;
 
     public VectorRequestCoordinator(HorizonsQueryMapper mapper, MeterRegistry registry) {
         this.mapper = mapper;
         hits = registry.counter("horizons.cache.hits");
         misses = registry.counter("horizons.cache.misses");
         coalesced = registry.counter("horizons.cache.coalesced");
-        rejected = registry.counter("horizons.queue.rejected");
-        registry.gauge("horizons.queue.depth", upstream, Semaphore::getQueueLength);
     }
 
     VectorEphemerisResponse fetch(HorizonsVectorRequest query, Supplier<VectorEphemerisResponse> load) {
@@ -58,9 +52,6 @@ public final class VectorRequestCoordinator {
             }
             existing = pending.get(key);
             if (existing == null) {
-                if (pending.size() >= MAX_WAITING + 1) {
-                    throw busy();
-                }
                 pending.put(key, candidate);
                 misses.increment();
             }
@@ -71,7 +62,7 @@ public final class VectorRequestCoordinator {
             return await(existing);
         }
         try {
-            var response = serialized(load);
+            var response = load.get();
             cache.put(key, response);
             candidate.complete(response);
             return response;
@@ -82,21 +73,6 @@ public final class VectorRequestCoordinator {
             synchronized (pending) {
                 pending.remove(key);
             }
-        }
-    }
-
-    private VectorEphemerisResponse serialized(Supplier<VectorEphemerisResponse> load) {
-        try {
-            if (!upstream.tryAcquire(10, TimeUnit.SECONDS)) {
-                throw busy();
-            }
-        } catch (InterruptedException ex) {
-            throw interrupted(ex);
-        }
-        try {
-            return load.get();
-        } finally {
-            upstream.release();
         }
     }
 
@@ -113,11 +89,6 @@ public final class VectorRequestCoordinator {
             }
             throw new IllegalStateException(ex.getCause());
         }
-    }
-
-    private ResponseStatusException busy() {
-        rejected.increment();
-        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Horizons request queue is busy.");
     }
 
     private ResponseStatusException interrupted(InterruptedException ex) {
