@@ -75,6 +75,25 @@ Errors use `application/problem+json`. Invalid requests return 400, unknown
 objects 404, ambiguous selections 409, and queries rejected by Horizons 422.
 Unexpected responses return 502, service outages 503, and timeouts 504.
 
+## Batch vectors
+
+Request 1–10 targets with the same center, time selection and vector options.
+Replace the single `target` with a `targets` array:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/ephemerides/vectors/batch \
+  -H 'Content-Type: application/json' \
+  -d '{"targets":[{"id":"499"},{"id":"599"}],"center":{"id":"500@0"},"epochs":["2027-01-01T00:00:00Z"]}'
+```
+
+The service validates the whole batch before dispatch. Invalid batches return
+HTTP 400. Valid batches return HTTP 200 with a `results` array in request order,
+including repeated targets. Each entry contains the requested `target` and
+either a full vector `response` or an `error` with Problem Details, including
+the individual HTTP status. Processing continues after a target fails, even
+if every target fails. Cache hits reuse single-target responses and misses run
+sequentially, so large batches can take longer.
+
 ## Object search
 
 Search by name, designation or identifier before requesting vectors:

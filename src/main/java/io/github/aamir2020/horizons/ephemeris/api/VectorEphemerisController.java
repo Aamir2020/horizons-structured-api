@@ -120,4 +120,18 @@ public class VectorEphemerisController {
             @Valid @org.springframework.web.bind.annotation.RequestBody VectorEphemerisRequest request) {
         return service.fetch(request);
     }
+
+    @PostMapping(value = "/batch", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Generate vectors for up to ten targets with shared epochs and options",
+            description = "Processes targets sequentially in request order. Individual failures appear in results.")
+    @ApiResponse(responseCode = "200", description = "One response or error per requested target.",
+            content = @Content(schema = @Schema(implementation = BatchVectorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Malformed or invalid batch.",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public BatchVectorResponse createBatch(
+            @Valid @org.springframework.web.bind.annotation.RequestBody BatchVectorRequest request) {
+        return service.fetchBatch(request);
+    }
 }
