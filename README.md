@@ -5,8 +5,9 @@ Horizons Structured API is an independent, schema-first REST facade for the
 Horizons ephemeris output into stable, typed JSON while preserving units,
 reference frames, time scales, correction modes, and provenance.
 
-The project uses Java 21 and Spring Boot. See
-[plan.md](plan.md) for the roadmap.
+The project uses Java 21 and Spring Boot. See the [architecture guide](docs/architecture.md),
+[simulator migration](docs/simulator.md), [0.1.0 release instructions](docs/release.md)
+and [roadmap](plan.md).
 
 > [!IMPORTANT]
 > This is an independent open-source project. It is not affiliated with or
@@ -14,8 +15,9 @@ The project uses Java 21 and Spring Boot. See
 
 ## Requirements
 
-- Java 21
-- Docker, optionally
+- JDK 21 for local builds, or Docker for the container build
+- Python 3.10+ for the optional simulator example
+- Internet access for the first dependency download and live JPL requests
 
 The repository includes the Gradle wrapper, so a system Gradle installation is
 not required.
@@ -23,17 +25,23 @@ not required.
 ## Build and test
 
 ```bash
-./gradlew check
+git clone https://github.com/Aamir2020/horizons-structured-api.git
+cd horizons-structured-api
+./gradlew check bootJar
 ```
 
 The `check` lifecycle runs the tests and Checkstyle. Java compilation also
-enables javac lint checks.
+enables javac lint checks. The executable artifact is
+`build/libs/horizons-structured-api-0.1.0.jar`. On Windows use `gradlew.bat`.
 
 ## Run locally
 
 ```bash
 ./gradlew bootRun
 ```
+
+Alternatively, run `java -jar build/libs/horizons-structured-api-0.1.0.jar`.
+Use a second terminal for the examples below.
 
 The health endpoint is available after startup:
 
@@ -70,6 +78,12 @@ For a uniform range, replace `epochs` with
 `"epochRange":{"start":"2027-01-01T00:00:00Z","stop":"2027-01-02T00:00:00Z","step":"PT1H"}`.
 The stop must follow the start. Steps must be positive whole minutes.
 Both forms support up to 10,000 epochs, including the start of a range.
+Long explicit lists can hit upstream URL limits sooner. Prefer a range for
+regular sampling. The default options are `ICRF`, `FRAME`, `KM_S` and `NONE`
+for frame, plane, units and correction. Check the returned metadata before
+using the XYZ position and velocity. Range and range rate may be unavailable.
+Version 1 covers state vectors and object lookup. Observer tables, orbital
+elements, mass, radius and orbit propagation are outside its scope.
 
 Errors use `application/problem+json`. Invalid requests return 400, unknown
 objects 404, ambiguous selections 409, and queries rejected by Horizons 422.
@@ -113,6 +127,18 @@ at `/api/horizons_lookup.api` on the configured Horizons host. Searches share
 the vector request queue and retry limits. The search cache holds up to
 1,000 successful queries for 10 minutes.
 
+## Python simulator client
+
+With the service running, fetch one typed 3D snapshot for the Sun and eight
+planets in meters and meters per second:
+
+```bash
+python3 examples/simulator.py
+```
+
+The [migration guide](docs/simulator.md) shows how to reuse the snapshot in
+the existing simulator's two-dimensional initialization code.
+
 ## Upstream limits and monitoring
 
 Run **one application replica**. The queue and cache are local to the JVM.
@@ -145,8 +171,8 @@ runtime settings can be overridden with environment variables:
 ## Run with Docker
 
 ```bash
-docker build -t horizons-structured-api .
-docker run --rm -p 8080:8080 horizons-structured-api
+docker build -t horizons-structured-api:0.1.0 .
+docker run --rm -p 127.0.0.1:8080:8080 horizons-structured-api:0.1.0
 ```
 
 ## Technology
