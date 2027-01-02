@@ -28,5 +28,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run checks
-        run: ./gradlew check --no-daemon
+        run: ./gradlew check bootJar --no-daemon
+
+      - name: Build and smoke-test the release image
+        run: |
+          docker build -t horizons-structured-api:ci .
+          docker run -d --name horizons-ci -p 127.0.0.1:18080:8080 horizons-structured-api:ci
+          trap 'docker logs horizons-ci; docker rm -f horizons-ci' EXIT
+          curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:18080/actuator/health | jq -e '.status == "UP"'
+          curl -fsS http://127.0.0.1:18080/v3/api-docs | jq -e '.paths["/api/v1/ephemerides/vectors/batch"].post'
 

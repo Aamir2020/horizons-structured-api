@@ -5,6 +5,7 @@ plugins {
 }
 
 group = "io.github.aamir2020"
+version = "0.1.0"
 description = "A typed REST facade for NASA/JPL Horizons"
 
 java {
