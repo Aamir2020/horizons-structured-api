@@ -1,6 +1,10 @@
 package io.github.aamir2020.horizons.ephemeris.application;
 
+import io.github.aamir2020.horizons.ephemeris.api.BatchVectorRequest;
+import io.github.aamir2020.horizons.ephemeris.api.BatchVectorResponse;
 import io.github.aamir2020.horizons.ephemeris.api.EpochRange;
+import io.github.aamir2020.horizons.ephemeris.api.TargetSelector;
+import io.github.aamir2020.horizons.ephemeris.api.VectorOptions;
 import io.github.aamir2020.horizons.ephemeris.api.VectorEphemerisRequest;
 import io.github.aamir2020.horizons.ephemeris.api.VectorEphemerisResponse;
 import io.github.aamir2020.horizons.horizons.HorizonsClient;
@@ -13,6 +17,7 @@ import io.github.aamir2020.horizons.horizons.HorizonsVectorParser;
 import io.github.aamir2020.horizons.horizons.HorizonsVectorRequest;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.ArrayList;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -36,12 +41,28 @@ public class VectorEphemerisService {
     }
 
     public VectorEphemerisResponse fetch(VectorEphemerisRequest request) {
+        return fetch(request.getTarget(), request);
+    }
+
+    public BatchVectorResponse fetchBatch(BatchVectorRequest request) {
+        var results = new ArrayList<BatchVectorResponse.Result>();
+        for (TargetSelector target : request.getTargets()) {
+            try {
+                results.add(new BatchVectorResponse.Result(target, fetch(target, request), null));
+            } catch (ResponseStatusException failure) {
+                results.add(new BatchVectorResponse.Result(target, null, failure.getBody()));
+            }
+        }
+        return new BatchVectorResponse(results);
+    }
+
+    private VectorEphemerisResponse fetch(TargetSelector target, VectorOptions request) {
         EpochRange range = request.getEpochRange();
         HorizonsEpochSelection epochs = range == null
                 ? new HorizonsEpochSelection.Explicit(request.getEpochs())
                 : new HorizonsEpochSelection.Range(range.start(), range.stop(), range.step());
         var query = new HorizonsVectorRequest(
-                request.getTarget().id(), request.getCenter().id(), epochs,
+                target.id(), request.getCenter().id(), epochs,
                 request.getReferenceFrame(), request.getReferencePlane(),
                 request.getUnits(), request.getCorrection());
 
